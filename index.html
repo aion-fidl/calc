@@ -264,7 +264,7 @@ function calc(p){
   const critSmite=crit*2;
 
   // クリティカル率最大50%
-  if (p.critChance > 50) p.critChance = 50;
+  //if (p.critChance > 50) p.critChance = 50;
   
   const cp=p.critChance/100, sp=p.smiteChance/100;
   const exp=normal*(1-cp)*(1-sp)+crit*cp*(1-sp)+smite*(1-cp)*sp+critSmite*cp*sp;
