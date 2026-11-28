@@ -76,7 +76,8 @@ th{position:sticky;top:0;background:#0d1116;color:var(--muted)}
 </head>
 <body>
 <header class="header">
-  <h1>AION2 — 妄想計算機</h1>
+  <h1>AION2 — DAMAGE CALCULATOR</h1>
+  <p>実測・解析式ベース / 攻撃力・武器ダメージ増幅・貫通・各種ダメージ増幅・クリティカル・強打・完璧</p>
 </header>
 
 <div class="layout">
@@ -143,7 +144,7 @@ th{position:sticky;top:0;background:#0d1116;color:var(--muted)}
       ・多段ヒット<br>
       DPSへの影響が未知数。多段ヒットを0にしても多段ヒットが発生する。多段ヒット0から1%の1より、10から11の1%の方が強いらしい。上げれば上げるほど1の価値が増える。<br>
       ・武器ダメージ増幅<br>
-      韓国サイトによると、アクセの攻撃力も武器ダメージ増幅を影響を受けているらしい。しらんけど。
+      韓国サイトによると、アクセの攻撃力も武器ダメージ増幅を影響を受けているらしい。実質装備攻撃力増幅。
     </div>
   </div>
   </div>
@@ -169,7 +170,7 @@ const META={
  baseAtk:{label:'追加攻撃力',min:0,max:5000,step:10,group:'atk',note:'ディーバニオンボード等の追加攻撃力を含む'},
  iryokuAtk:{label:'威力',min:0,max:500,step:1,group:'atk',note:'威力'},
  atkPct:{label:'攻撃力 (%)',min:0,max:200,step:1,group:'atk',note:'攻撃力%の合計'},
- pvePvpAtk:{label:'PVE/PVP攻撃力',min:0,max:3000,step:10,group:'atk',note:'実攻撃力の最後に加算'},
+ pvePvpAtk:{label:'PVE攻撃力',min:0,max:3000,step:10,group:'atk',note:'実攻撃力の最後に加算'},
  skillCoeff:{label:'スキル係数 (%)',min:0,max:5000,step:1,group:'skill',note:'例 46.95% → 46.95'},
  skillFixed:{label:'スキル固定ダメージ',min:0,max:10000,step:10,group:'skill',note:'スキルレベル由来の固定値'},
  accuracy:{label:'命中',min:0,max:1000,step:1,group:'atk',note:'命中'},
@@ -288,16 +289,18 @@ function axisButtons(id,active,fn){
 // 効率ランキング処理
  const changes=[
   ['equipmentAtk',48], // 装備攻撃力
-  ['weaponAmp', 5], // 武器ダメ増幅
+  ['weaponAmp', 9], // 武器ダメ増幅
   ['baseAtk',45], // 追加攻撃力
+  ['pvePvpAtk',45], // 追加攻撃力
   ['iryokuAtk',31], // 威力
   ['atkPct',5], // 攻撃力(%)
-  ['dmgAmp',5], // ダメージ増幅
+  ['dmgAmp',7], // ダメージ増幅
   ['pveDmgAmp',5], // PVE増幅
   ['bossDmgAmp',5], // ボス増幅
   ['raceDmgAmp',5], // 種族増幅
   ['critChance',5], // クリ率
-  ['critDmg',5], // クリダメ
+  ['rearAmp',5], // 後方増幅
+  ['critDmg',10], // クリダメ
   ['smiteChance',5], // 強打率
   ['critAttack',90], // クリティカル攻撃力
   ['multihit',8], // マルチヒット(%)
