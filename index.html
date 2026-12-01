@@ -149,6 +149,8 @@ th{position:sticky;top:0;background:#0d1116;color:var(--muted)}
       vEでは2倍、vPでは1.5倍らしい。現状は2倍で計算している。<br>
       ・鉄壁<br>
       鉄壁発生時はダメージ50%減<br>
+      ・貫通<br>
+      正しいか不明確なため、効率ランキングから除外。この計算式が正しかった場合、上げる必要のないステータスとなる。
     </div>
   </div>
   </div>
@@ -159,7 +161,7 @@ th{position:sticky;top:0;background:#0d1116;color:var(--muted)}
 const S={
   equipmentAtk:2000, weaponAmp:17, baseAtk:600, atkPct:10, pvePvpAtk:0,iryokuAtk:80,
   skillCoeff:200, skillFixed:0,
-  accuracy:200, critChance:20, critAttack:100, critDmg:20,
+  accuracy:200, critChance:50, critAttack:100, critDmg:20,
   smiteChance:10, perfectChance:10,multihit:20,
   dmgAmp:24, pveDmgAmp:32, bossDmgAmp:7, raceDmgAmp:0,
   rearAmp:0, elementAmp:0,
@@ -295,22 +297,24 @@ function axisButtons(id,active,fn){
 
 // 効率ランキング処理
  const changes=[
-  ['equipmentAtk',48], // 装備攻撃力
-  ['weaponAmp', 9], // 武器ダメ増幅
+  ['equipmentAtk',45], // 装備攻撃力
+  ['weaponAmp', 5], // 武器ダメ増幅
   ['baseAtk',45], // 追加攻撃力
   ['pvePvpAtk',45], // 追加攻撃力
-  ['iryokuAtk',31], // 威力
+  ['iryokuAtk',23], // 威力
   ['atkPct',5], // 攻撃力(%)
-  ['dmgAmp',7], // ダメージ増幅
+  ['dmgAmp',5], // ダメージ増幅
   ['pveDmgAmp',5], // PVE増幅
   ['bossDmgAmp',5], // ボス増幅
   ['raceDmgAmp',5], // 種族増幅
   ['critChance',5], // クリ率
   ['rearAmp',5], // 後方増幅
-  ['critDmg',10], // クリダメ
+  ['critDmg',5], // クリダメ
   ['smiteChance',5], // 強打率
   ['critAttack',90], // クリティカル攻撃力
-  ['multihit',8], // マルチヒット(%)
+  ['multihit',5], // マルチヒット(%)
+//  ['penetration',300], // 貫通
+  
  ];
  let ADVS=structuredClone(changes);
  const changesD=[
