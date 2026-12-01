@@ -144,7 +144,11 @@ th{position:sticky;top:0;background:#0d1116;color:var(--muted)}
       ・多段ヒット<br>
       DPSへの影響が未知数。多段ヒットを0にしても多段ヒットが発生する。多段ヒット0から1%の1より、10から11の1%の方が強いらしい。上げれば上げるほど1の価値が増える。<br>
       ・武器ダメージ増幅<br>
-      韓国サイトによると、アクセの攻撃力も武器ダメージ増幅を影響を受けているらしい。実質装備攻撃力増幅。
+      韓国サイトによると、アクセの攻撃力も武器ダメージ増幅を影響を受けているらしい。実質装備攻撃力増幅。<br>
+      ・強打<br>
+      vEでは2倍、vPでは1.5倍らしい。現状は2倍で計算している。<br>
+      ・鉄壁<br>
+      鉄壁発生時はダメージ50%減<br>
     </div>
   </div>
   </div>
@@ -159,9 +163,9 @@ const S={
   smiteChance:10, perfectChance:10,multihit:20,
   dmgAmp:24, pveDmgAmp:32, bossDmgAmp:7, raceDmgAmp:0,
   rearAmp:0, elementAmp:0,
-  defense:1000, defenseMod:100, penetration:500,
+  defense:20000, defenseMod:100, penetration:500,
   dmgRes:6, pveDmgRes:6, bossDmgRes:0, raceDmgRes:0,
-  rearRes:0, elementRes:0
+  rearRes:0, elementRes:0, teppeki:0
 };
 
 const META={
@@ -186,7 +190,7 @@ const META={
  raceDmgAmp:{label:'種族ダメージ増幅 (%)',min:0,max:100,step:1,group:'amp',note:'一般/PVE/ボスと同じ加算領域'},
  rearAmp:{label:'後方ダメージ増幅 (%)',min:0,max:100,step:1,group:'amp',note:'独立倍率として乗算'},
  elementAmp:{label:'属性ダメージ増幅 (%)',min:0,max:100,step:1,group:'amp',note:'独立倍率として乗算'},
- defense:{label:'防御力',min:0,max:10000,step:10,group:'def',note:'防御力の1/10をスキルダメージから減算'},
+ defense:{label:'防御力',min:0,max:100000,step:100,group:'def',note:'防御力の1/10をスキルダメージから減算'},
  defenseMod:{label:'防御力増減 (%)',min:0,max:200,step:1,group:'def',note:'防御力×防御力補正。100%が標準'},
  penetration:{label:'貫通',min:0,max:5000,step:10,group:'def',note:'1/10が固定ダメージ。スキル1回につき1回'},
  dmgRes:{label:'ダメージ耐性 (%)',min:0,max:100,step:1,group:'def',note:'ダメージ増幅と加算相殺'},
@@ -194,7 +198,8 @@ const META={
  bossDmgRes:{label:'ボスダメージ耐性 (%)',min:0,max:100,step:1,group:'def',note:'ボス増幅と加算相殺'},
  raceDmgRes:{label:'種族ダメージ耐性 (%)',min:0,max:100,step:1,group:'def',note:'種族増幅と加算相殺'},
  rearRes:{label:'後方ダメージ耐性 (%)',min:0,max:100,step:1,group:'def',note:'後方倍率の相殺'},
- elementRes:{label:'属性耐性 (%)',min:0,max:100,step:1,group:'def',note:'属性倍率の相殺'}
+ elementRes:{label:'属性耐性 (%)',min:0,max:100,step:1,group:'def',note:'属性倍率の相殺'},
+  teppeki:{label:'鉄壁発生率 (%)',min:0,max:100,step:1,group:'def',note:'発生時に受けるダメージが50%になる。期待値では発生率×50%分を軽減'}
 };
 
 function fmt(n){return Math.round(n).toLocaleString('ja-JP')}
@@ -269,8 +274,10 @@ function calc(p){
   
   const cp=p.critChance/100, sp=p.smiteChance/100;
   const exp=normal*(1-cp)*(1-sp)+crit*cp*(1-sp)+smite*(1-cp)*sp+critSmite*cp*sp;
+  // 鉄壁: 発生時ダメージ50%。期待値軽減係数=1-発生率×50%。
+  const teppekiFactor=1-(p.teppeki/100)*0.5;
 
-  return {actualAtk,cliActualAtk,skill,baseDmg,cliBaseDmg,amp,independent,normal,crit,smite,critSmite,cp,sp,exp};
+  return {actualAtk,cliActualAtk,skill,baseDmg,cliBaseDmg,amp,independent,normal:normal*teppekiFactor,crit:crit*teppekiFactor,smite:smite*teppekiFactor,critSmite:critSmite*teppekiFactor,cp,sp,exp:exp*teppekiFactor,teppekiFactor};
 }
 
 const AXES={
@@ -307,13 +314,13 @@ function axisButtons(id,active,fn){
  ];
  let ADVS=structuredClone(changes);
  const changesD=[
-  ['defense',10],
- // ['defenseMod',10],
- // ['dmgRes',10],
- // ['pveDmgRes',10],
+  ['defense',200],
+  ['defenseMod',2],
+  ['dmgRes',2],
+  ['teppeki',2],
  // ['bossDmgRes',10],
  // ['raceDmgRes',10],
- // ['weaponAmp',10],
+ // ['weaponAmp',-2],
  // ['elementRes',10]
  ];
  let ADVSD=structuredClone(changesD);
@@ -371,7 +378,7 @@ function rankD(){
  <button class="sb" onclick="rankHoseiD('${r.k}', -1)">−</button>
  <span class="rank-no">${i+1}</span><span class="rank-name">${META[r.k].label} ${r.d>0?'+':''}${r.d}</span>
  <button class="sb" onclick="rankHoseiD('${r.k}', 1)">+</button>
- <span class="rank-gain">${fmt(r.g)}</span>
+ <span class="rank-gain">${fmt(r.g)}(${(r.g / base * 100).toFixed(2)}%)</span>
  <span class="rank-bar"><span class="rank-fill" style="display:block;width:${Math.min(100,r.g/mx*100)}%"></span></span>
  </div>`).join('');
 }
@@ -411,7 +418,8 @@ function render(){
   `<b>増幅</b> = 1 + (${S.dmgAmp}+${S.pveDmgAmp}+${S.bossDmgAmp}+${S.raceDmgAmp} − ${S.dmgRes}−${S.pveDmgRes}−${S.bossDmgRes}−${S.raceDmgRes})% = ${r.amp.toFixed(3)}<br>`+
   `<b>通常</b> = ${fmt(r.baseDmg)} × ${r.amp.toFixed(3)} × ${r.independent.toFixed(3)} = <b>${fmt(r.normal)}</b><br>`+
   `<b>クリ</b> = ${fmt(r.cliBaseDmg)} × ${r.amp.toFixed(3)} × (150% + ${S.critDmg}%) = <b>${fmt(r.crit)}</b><br>`+
-  `<b>強打</b> = 通常 × 2 / <b>クリ+強打</b> = クリ × 2`;
+  `<b>強打</b> = 通常 × 2 / <b>クリ+強打</b> = クリ × 2<br>`+
+   `<b>鉄壁期待値係数</b> = 1 − ${S.teppeki}% × 50% = ${r.teppekiFactor.toFixed(3)}（鉄壁発生時はダメージ50%）`;
  rank();rankD();
 }
 function tab(id,b){document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.getElementById('tab-'+id).classList.add('active');if(id==='chart'&&chartObj)chartObj.resize()}
