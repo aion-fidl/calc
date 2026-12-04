@@ -190,7 +190,7 @@ const META={
  baseAtk:{label:'追加攻撃力',min:0,max:5000,step:10,group:'atk',note:'ディーバニオンボード等の追加攻撃力を含む'},
  iryokuAtk:{label:'威力',min:0,max:500,step:1,group:'atk',note:'威力'},
  atkPct:{label:'攻撃力 (%)',min:0,max:200,step:1,group:'atk',note:'攻撃力%の合計'},
- powerShard:{label:'風魂石追加ダメージ',min:0,max:1000,step:10,group:'atk',note:'基本5% + 100につき1%'},
+ powerShard:{label:'封魂石追加ダメージ',min:0,max:1000,step:10,group:'atk',note:'基本5% + 100につき1%'},
  pvePvpAtk:{label:'PVE攻撃力',min:0,max:3000,step:10,group:'atk',note:'実攻撃力の最後に加算'},
  skillCoeff:{label:'スキル係数 (%)',min:0,max:5000,step:1,group:'skill',note:'例 46.95% → 46.95'},
  skillFixed:{label:'スキル固定ダメージ',min:0,max:10000,step:10,group:'skill',note:'スキルレベル由来の固定値'},
@@ -338,7 +338,7 @@ function axisButtons(id,active,fn){
   ['critAttack',90], // クリティカル攻撃力
   ['multihit',5], // マルチヒット(%)
   ['perfectChance', 5], // 完璧
-  ['powerShard', 45], // 風魂
+  ['powerShard', 45], // 封魂石
   
  ];
  let ADVS=structuredClone(changes);
