@@ -157,6 +157,11 @@ DPSへの影響は現時点では不明確です。<br>
 **鉄壁**  <br>
 鉄壁発生時は、受けるダメージが50%減少する仕様として計算しています。<br>
 <br>
+**完璧、最大攻撃力**  <br>
+完璧発生時、最大攻撃力かつ最大値の10%ボーナスとして計算しています。<br>
+世間ではペットの最大攻撃力はアタリオプションとされているが、<br>
+この計算式が正しかった場合、ペットの最大攻撃力は追加攻撃力に劣るオプションとなる。<br>
+<br>
 **貫通**  <br>
 計算式の正確性が確認できていないため、現状は効率ランキングの対象から除外しています。<br>
 なお、現在採用している計算式が正しい場合、貫通は上げる必要のないステータスとなる可能性が高いです。<br>
@@ -170,18 +175,19 @@ DPSへの影響は現時点では不明確です。<br>
 <script>
 const S={
   equipmentAtk:2000, weaponAmp:17, baseAtk:600, atkPct:10, pvePvpAtk:0,iryokuAtk:80,
-  skillCoeff:200, skillFixed:0,
-  accuracy:200, critChance:50, critAttack:100, critDmg:20,
-  smiteChance:10, perfectChance:10,multihit:20,
+  skillCoeff:200, skillFixed:0,maxAtk:400,
+  accuracy:1400, critChance:50, critAttack:100, critDmg:20,
+  smiteChance:10, perfectChance:20,multihit:20,
   dmgAmp:24, pveDmgAmp:32, bossDmgAmp:7, raceDmgAmp:0,
   rearAmp:0, elementAmp:0,
-  defense:20000, defenseMod:100, penetration:500,
+  defense:20000, defenseMod:100, penetration:500, evasion:1300,
   dmgRes:6, pveDmgRes:6, bossDmgRes:0, raceDmgRes:0,
   rearRes:0, elementRes:0, teppeki:0
 };
 
 const META={
  equipmentAtk:{label:'装備攻撃力',min:0,max:10000,step:10,group:'atk',note:'装備から得られる攻撃力'},
+ maxAtk:{label:'最大攻撃力',min:0,max:10000,step:10,group:'atk',note:'最大攻撃力'},
  weaponAmp:{label:'武器ダメージ増幅 (%)',min:0,max:100,step:1,group:'atk',note:'装備攻撃力にのみ適用'},
  baseAtk:{label:'追加攻撃力',min:0,max:5000,step:10,group:'atk',note:'ディーバニオンボード等の追加攻撃力を含む'},
  iryokuAtk:{label:'威力',min:0,max:500,step:1,group:'atk',note:'威力'},
@@ -189,7 +195,7 @@ const META={
  pvePvpAtk:{label:'PVE攻撃力',min:0,max:3000,step:10,group:'atk',note:'実攻撃力の最後に加算'},
  skillCoeff:{label:'スキル係数 (%)',min:0,max:5000,step:1,group:'skill',note:'例 46.95% → 46.95'},
  skillFixed:{label:'スキル固定ダメージ',min:0,max:10000,step:10,group:'skill',note:'スキルレベル由来の固定値'},
- accuracy:{label:'命中',min:0,max:1000,step:1,group:'atk',note:'命中'},
+ accuracy:{label:'命中',min:0,max:5000,step:1,group:'atk',note:'命中'},
  critChance:{label:'クリティカル率 (%)',min:0,max:100,step:1,group:'special',note:'完全なステータス→確率式が未確定のため直接入力'},
  critAttack:{label:'クリティカル攻撃力',min:0,max:2000,step:1,group:'special',note:'クリティカル式の追加攻撃力'},
  critDmg:{label:'クリティカルダメージ増幅 (%)',min:0,max:100,step:1,group:'special',note:'150% + 追加値'},
@@ -203,6 +209,7 @@ const META={
  rearAmp:{label:'後方ダメージ増幅 (%)',min:0,max:100,step:1,group:'amp',note:'独立倍率として乗算'},
  elementAmp:{label:'属性ダメージ増幅 (%)',min:0,max:100,step:1,group:'amp',note:'独立倍率として乗算'},
  defense:{label:'防御力',min:0,max:100000,step:100,group:'def',note:'防御力の1/10をスキルダメージから減算'},
+ evasion:{label:'回避',min:0,max:5000,step:1,group:'def',note:'命中との差から回避率を算出。回避発生時はダメージ0'},
  defenseMod:{label:'防御力増減 (%)',min:0,max:200,step:1,group:'def',note:'防御力×防御力補正。100%が標準'},
  penetration:{label:'貫通',min:0,max:5000,step:10,group:'def',note:'1/10が固定ダメージ。スキル1回につき1回'},
  dmgRes:{label:'ダメージ耐性 (%)',min:0,max:100,step:1,group:'def',note:'ダメージ増幅と加算相殺'},
@@ -249,7 +256,9 @@ function change(k,d){
 
 function calc(p){
   // 1. 実攻撃力
-  const actualAtk=((p.equipmentAtk*(1+p.weaponAmp/100)+p.baseAtk)*(1+p.atkPct/100)+p.pvePvpAtk)*(1 + p.iryokuAtk*0.001);
+  const maxAtkBonusRate=1.1;
+  const maxAtkBonus=p.maxAtk*(p.perfectChance/100)*maxAtkBonusRate+(p.maxAtk/2)*(1-p.perfectChance/100);
+  const actualAtk=(((p.equipmentAtk+maxAtkBonus)*(1+p.weaponAmp/100)+p.baseAtk)*(1+p.atkPct/100)+p.pvePvpAtk)*(1 + p.iryokuAtk*0.001);
   const cliActualAtk=actualAtk + p.critAttack;
 
   // 2. スキル生ダメージ。係数は%入力。
@@ -288,8 +297,13 @@ function calc(p){
   const exp=normal*(1-cp)*(1-sp)+crit*cp*(1-sp)+smite*(1-cp)*sp+critSmite*cp*sp;
   // 鉄壁: 発生時ダメージ50%。期待値軽減係数=1-発生率×50%。
   const teppekiFactor=1-(p.teppeki/100)*0.5;
+  // 回避率：(回避−命中) / ((回避−命中)+1000)。回避が命中以下なら0%。
+  const evasionDiff=p.evasion-p.accuracy;
+  const evasionRate=evasionDiff>0 ? Math.min(0.30,evasionDiff/(evasionDiff+1000)) : 0;
+  const hitFactor=1-evasionRate;
+  const totalFactor=teppekiFactor*hitFactor;
 
-  return {actualAtk,cliActualAtk,skill,baseDmg,cliBaseDmg,amp,independent,normal:normal*teppekiFactor,crit:crit*teppekiFactor,smite:smite*teppekiFactor,critSmite:critSmite*teppekiFactor,cp,sp,exp:exp*teppekiFactor,teppekiFactor};
+  return {actualAtk,maxAtkBonus,cliActualAtk,skill,baseDmg,cliBaseDmg,amp,independent,normal:normal*totalFactor,crit:crit*totalFactor,smite:smite*totalFactor,critSmite:critSmite*totalFactor,cp,sp,exp:exp*totalFactor,teppekiFactor,evasionRate,hitFactor};
 }
 
 const AXES={
@@ -308,6 +322,7 @@ function axisButtons(id,active,fn){
 // 効率ランキング処理
  const changes=[
   ['equipmentAtk',45], // 装備攻撃力
+  ['maxAtk',45], // 最大攻撃力
   ['weaponAmp', 5], // 武器ダメ増幅
   ['baseAtk',45], // 追加攻撃力
   ['pvePvpAtk',45], // 追加攻撃力
@@ -323,7 +338,7 @@ function axisButtons(id,active,fn){
   ['smiteChance',5], // 強打率
   ['critAttack',90], // クリティカル攻撃力
   ['multihit',5], // マルチヒット(%)
-//  ['penetration',300], // 貫通
+  ['perfectChance', 5], // 完璧
   
  ];
  let ADVS=structuredClone(changes);
@@ -332,7 +347,7 @@ function axisButtons(id,active,fn){
   ['defenseMod',2],
   ['dmgRes',2],
   ['teppeki',2],
- // ['bossDmgRes',10],
+  ['evasion',100],
  // ['raceDmgRes',10],
  // ['weaponAmp',-2],
  // ['elementRes',10]
@@ -425,14 +440,18 @@ function render(){
  document.getElementById('outExp').textContent=fmt(r.exp);
  document.getElementById('outRates').textContent=`${pct(S.critChance)} / ${pct(S.smiteChance)}`;
  document.getElementById('formula').innerHTML=
-  `<b>実攻撃力</b> = ((${fmt(S.equipmentAtk)} × (1 + ${S.weaponAmp}%) + ${fmt(S.baseAtk)}) × (1 + ${S.atkPct}%) + ${fmt(S.pvePvpAtk)}) × ${fmt(100+(S.iryokuAtk*0.1))}% = <b>${fmt(r.actualAtk)}</b><br>`+
+  `<b>最大攻撃力の期待加算</b> = (${fmt(S.maxAtk)} × ${S.perfectChance}%  × 1.1(完璧ボーナス)) + (${fmt(S.maxAtk)} / 2) × (1 − ${S.perfectChance}%) = <b>${fmt(r.maxAtkBonus)}</b><br>`+
+   `<b>実攻撃力</b> = (((${fmt(S.equipmentAtk)} + ${fmt(r.maxAtkBonus)}) × (1 + ${S.weaponAmp}%) + ${fmt(S.baseAtk)}) × (1 + ${S.atkPct}%) + ${fmt(S.pvePvpAtk)}) × ${fmt(100+(S.iryokuAtk*0.1))}% = <b>${fmt(r.actualAtk)}</b><br>`+
   `<b>クリティカル攻撃力</b> = ${fmt(r.actualAtk)} + ${fmt(S.critAttack)} = <b>${fmt(r.cliActualAtk)}</b></b><br>`+
   `<b>スキル</b> = ${fmt(r.actualAtk)} × ${S.skillCoeff}% + ${fmt(S.skillFixed)} = ${fmt(r.skill)}<br>`+
-  `<b>防御後</b> = Math.max(${fmt(r.skill)} − (${fmt(S.defense)} × ${S.defenseMod}% / 10),0) + ${fmt(S.penetration)} / 10 = ${fmt(r.baseDmg)}<br>`+
+  `<b>防御後</b> = max(${fmt(r.skill)} − (${fmt(S.defense)} × ${S.defenseMod}% / 10),0) + ${fmt(S.penetration)} / 10 = ${fmt(r.baseDmg)}<br>`+
   `<b>増幅</b> = 1 + (${S.dmgAmp}+${S.pveDmgAmp}+${S.bossDmgAmp}+${S.raceDmgAmp} − ${S.dmgRes}−${S.pveDmgRes}−${S.bossDmgRes}−${S.raceDmgRes})% = ${r.amp.toFixed(3)}<br>`+
   `<b>通常</b> = ${fmt(r.baseDmg)} × ${r.amp.toFixed(3)} × ${r.independent.toFixed(3)} = <b>${fmt(r.normal)}</b><br>`+
   `<b>クリ</b> = ${fmt(r.cliBaseDmg)} × ${r.amp.toFixed(3)} × (150% + ${S.critDmg}%) = <b>${fmt(r.crit)}</b><br>`+
   `<b>強打</b> = 通常 × 2 / <b>クリ+強打</b> = クリ × 2<br>`+
+  `--<br>`+
+   `<b>回避率</b> = min(30%, max(0, 回避 − 命中) / (max(0, 回避 − 命中) + 1000)) = ${pct(r.evasionRate*100)}（回避時ダメージ0）<br>`+
+   `<b>命中期待値係数</b> = 1 − ${pct(r.evasionRate*100)} = ${r.hitFactor.toFixed(3)}<br>`+
    `<b>鉄壁期待値係数</b> = 1 − ${S.teppeki}% × 50% = ${r.teppekiFactor.toFixed(3)}（鉄壁発生時はダメージ50%）`;
  rank();rankD();
 }
