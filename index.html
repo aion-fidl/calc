@@ -172,14 +172,14 @@ DPSへの影響は現時点では不明確です。<br>
 
 <script>
 const S={
-  equipmentAtk:2000, weaponAmp:17, baseAtk:600, atkPct:10, pvePvpAtk:0,iryokuAtk:80,
+  equipmentAtk:2000, weaponAmp:26, baseAtk:600, atkPct:10, pvePvpAtk:0,iryokuAtk:80, powerShard:0,
   skillCoeff:200, skillFixed:0,maxAtk:400,
-  accuracy:1400, critChance:50, critAttack:100, critDmg:20,
+  accuracy:1400, critChance:50, critAttack:200, critDmg:35,
   smiteChance:10, perfectChance:20,multihit:20,
-  dmgAmp:24, pveDmgAmp:32, bossDmgAmp:7, raceDmgAmp:0,
+  dmgAmp:24, pveDmgAmp:45, bossDmgAmp:7, raceDmgAmp:0,
   rearAmp:0, elementAmp:0,
   defense:20000, defenseMod:100, penetration:500, evasion:1300,
-  dmgRes:6, pveDmgRes:6, bossDmgRes:0, raceDmgRes:0,
+  dmgRes:0, pveDmgRes:0, bossDmgRes:0, raceDmgRes:0,
   rearRes:0, elementRes:0, teppeki:0
 };
 
@@ -190,6 +190,7 @@ const META={
  baseAtk:{label:'追加攻撃力',min:0,max:5000,step:10,group:'atk',note:'ディーバニオンボード等の追加攻撃力を含む'},
  iryokuAtk:{label:'威力',min:0,max:500,step:1,group:'atk',note:'威力'},
  atkPct:{label:'攻撃力 (%)',min:0,max:200,step:1,group:'atk',note:'攻撃力%の合計'},
+ powerShard:{label:'風魂石追加ダメージ',min:0,max:1000,step:10,group:'atk',note:'基本5% + 100につき1%'},
  pvePvpAtk:{label:'PVE攻撃力',min:0,max:3000,step:10,group:'atk',note:'実攻撃力の最後に加算'},
  skillCoeff:{label:'スキル係数 (%)',min:0,max:5000,step:1,group:'skill',note:'例 46.95% → 46.95'},
  skillFixed:{label:'スキル固定ダメージ',min:0,max:10000,step:10,group:'skill',note:'スキルレベル由来の固定値'},
@@ -256,7 +257,7 @@ function calc(p){
   // 1. 実攻撃力
   const maxAtkBonusRate=1.1;
   const maxAtkBonus=p.maxAtk*(p.perfectChance/100)*maxAtkBonusRate+(p.maxAtk/2)*(1-p.perfectChance/100);
-  const actualAtk=(((p.equipmentAtk+maxAtkBonus)*(1+p.weaponAmp/100)+p.baseAtk)*(1+p.atkPct/100)+p.pvePvpAtk)*(1 + p.iryokuAtk*0.001);
+  const actualAtk=(((p.equipmentAtk+maxAtkBonus)*(1+p.weaponAmp/100)+p.baseAtk)*(1+p.atkPct/100)+p.pvePvpAtk)*(1 + p.iryokuAtk*0.001)*(1.05+p.powerShard/10000);
   const cliActualAtk=actualAtk + p.critAttack;
 
   // 2. スキル生ダメージ。係数は%入力。
@@ -337,6 +338,7 @@ function axisButtons(id,active,fn){
   ['critAttack',90], // クリティカル攻撃力
   ['multihit',5], // マルチヒット(%)
   ['perfectChance', 5], // 完璧
+  ['powerShard', 45], // 風魂
   
  ];
  let ADVS=structuredClone(changes);
@@ -439,7 +441,7 @@ function render(){
  document.getElementById('outRates').textContent=`${pct(S.critChance)} / ${pct(S.smiteChance)}`;
  document.getElementById('formula').innerHTML=
   `<b>最大攻撃力の期待加算</b> = (${fmt(S.maxAtk)} × ${S.perfectChance}%  × 1.1(完璧ボーナス)) + (${fmt(S.maxAtk)} / 2) × (1 − ${S.perfectChance}%) = <b>${fmt(r.maxAtkBonus)}</b><br>`+
-   `<b>実攻撃力</b> = (((${fmt(S.equipmentAtk)} + ${fmt(r.maxAtkBonus)}) × (1 + ${S.weaponAmp}%) + ${fmt(S.baseAtk)}) × (1 + ${S.atkPct}%) + ${fmt(S.pvePvpAtk)}) × ${fmt(100+(S.iryokuAtk*0.1))}% = <b>${fmt(r.actualAtk)}</b><br>`+
+   `<b>実攻撃力</b> = (((${fmt(S.equipmentAtk)} + ${fmt(r.maxAtkBonus)}) × (1 + ${S.weaponAmp}%) + ${fmt(S.baseAtk)}) × (1 + ${S.atkPct}%) + ${fmt(S.pvePvpAtk)}) × ${fmt(100+(S.iryokuAtk*0.1))}% × (1.05 + ${S.powerShard}/10000) = <b>${fmt(r.actualAtk)}</b><br>`+
   `<b>クリティカル攻撃力</b> = ${fmt(r.actualAtk)} + ${fmt(S.critAttack)} = <b>${fmt(r.cliActualAtk)}</b></b><br>`+
   `<b>スキル</b> = ${fmt(r.actualAtk)} × ${S.skillCoeff}% + ${fmt(S.skillFixed)} = ${fmt(r.skill)}<br>`+
   `<b>防御後</b> = max(${fmt(r.skill)} − (${fmt(S.defense)} × ${S.defenseMod}% / 10),0) + ${fmt(S.penetration)} / 10 = ${fmt(r.baseDmg)}<br>`+
