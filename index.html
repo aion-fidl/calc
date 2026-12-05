@@ -257,7 +257,7 @@ function calc(p){
   // 1. 実攻撃力
   const maxAtkBonusRate=1.1;
   const maxAtkBonus=p.maxAtk*(p.perfectChance/100)*maxAtkBonusRate+(p.maxAtk/2)*(1-p.perfectChance/100);
-  const actualAtk=(((p.equipmentAtk+maxAtkBonus)*(1+p.weaponAmp/100)+p.baseAtk)*(1+p.atkPct/100)+p.pvePvpAtk)*(1 + p.iryokuAtk*0.001)*(1.05+p.powerShard/10000);
+  const actualAtk=(((p.equipmentAtk+maxAtkBonus)*(1+p.weaponAmp/100)*(1.05+p.powerShard/10000)+p.baseAtk)*(1+p.atkPct/100)+p.pvePvpAtk)*(1 + p.iryokuAtk*0.001);
   const cliActualAtk=actualAtk + p.critAttack;
 
   // 2. スキル生ダメージ。係数は%入力。
@@ -441,7 +441,7 @@ function render(){
  document.getElementById('outRates').textContent=`${pct(S.critChance)} / ${pct(S.smiteChance)}`;
  document.getElementById('formula').innerHTML=
   `<b>最大攻撃力の期待加算</b> = (${fmt(S.maxAtk)} × ${S.perfectChance}%  × 1.1(完璧ボーナス)) + (${fmt(S.maxAtk)} / 2) × (1 − ${S.perfectChance}%) = <b>${fmt(r.maxAtkBonus)}</b><br>`+
-   `<b>実攻撃力</b> = (((${fmt(S.equipmentAtk)} + ${fmt(r.maxAtkBonus)}) × (1 + ${S.weaponAmp}%) + ${fmt(S.baseAtk)}) × (1 + ${S.atkPct}%) + ${fmt(S.pvePvpAtk)}) × ${fmt(100+(S.iryokuAtk*0.1))}% × (1.05 + ${S.powerShard}/10000) = <b>${fmt(r.actualAtk)}</b><br>`+
+   `<b>実攻撃力</b> = (((${fmt(S.equipmentAtk)} + ${fmt(r.maxAtkBonus)}) × (1 + ${S.weaponAmp}%) × (1.05 + ${S.powerShard}/10000) + ${fmt(S.baseAtk)}) × (1 + ${S.atkPct}%) + ${fmt(S.pvePvpAtk)}) × ${fmt(100+(S.iryokuAtk*0.1))}% = <b>${fmt(r.actualAtk)}</b><br>`+
   `<b>クリティカル攻撃力</b> = ${fmt(r.actualAtk)} + ${fmt(S.critAttack)} = <b>${fmt(r.cliActualAtk)}</b></b><br>`+
   `<b>スキル</b> = ${fmt(r.actualAtk)} × ${S.skillCoeff}% + ${fmt(S.skillFixed)} = ${fmt(r.skill)}<br>`+
   `<b>防御後</b> = max(${fmt(r.skill)} − (${fmt(S.defense)} × ${S.defenseMod}% / 10),0) + ${fmt(S.penetration)} / 10 = ${fmt(r.baseDmg)}<br>`+
